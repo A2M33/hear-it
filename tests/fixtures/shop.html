@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Lumen Lamps</title>
+<style>
+  body { font: 18px/1.5 system-ui, sans-serif; margin: 0; color: #1d1d1f; background: #faf8f4; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 16px 40px; background: #fff; border-bottom: 1px solid #e6e2da; }
+  .logo { font-weight: 700; font-size: 22px; }
+  nav a { margin-left: 24px; color: #1d1d1f; text-decoration: none; }
+  .icons button { background: none; border: 0; padding: 6px; cursor: pointer; }
+  .hero { display: flex; flex-direction: column-reverse; padding: 40px; }
+  .hero h1 { font-size: 44px; margin: 0 0 12px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 0 40px 40px; }
+  .card { background: #fff; border: 1px solid #e6e2da; border-radius: 10px; padding: 18px; }
+  .card img { width: 100%; height: 120px; object-fit: cover; border-radius: 6px; background: #eee; display: block; }
+  .card h4 { margin: 12px 0 4px; }
+  form { padding: 0 40px 40px; }
+  input { font: inherit; padding: 8px 10px; border: 1px solid #c8c2b6; border-radius: 6px; }
+  .subscribe { padding: 9px 16px; background: #1d1d1f; color: #fff; border: 0; border-radius: 6px; font: inherit; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Lumen</div>
+  <nav><a href="/lamps">Lamps</a><a href="/about">About</a></nav>
+  <div class="icons">
+    <button class="cart"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M3 4h2l3 12h11l2-8H7" fill="none" stroke="#1d1d1f" stroke-width="2"/></svg></button>
+  </div>
+</header>
+<div class="hero">
+  <p>Warm light for long evenings. Every lamp ships free.</p>
+  <h1>Lamps that stay on</h1>
+</div>
+<div class="cards">
+  <div class="card">
+    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='120'%3E%3Crect width='300' height='120' fill='%23f2c879'/%3E%3C/svg%3E">
+    <h4>Arc floor lamp</h4>
+    <p>€149 <a href="/lamps/arc">Read more</a></p>
+  </div>
+  <div class="card">
+    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='120'%3E%3Crect width='300' height='120' fill='%23d9a35b'/%3E%3C/svg%3E" alt="IMG_4031.jpg">
+    <h4>Desk lamp</h4>
+    <p>€59 <a href="/lamps/desk">Read more</a></p>
+  </div>
+  <div class="card">
+    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='120'%3E%3Crect width='300' height='120' fill='%23b8793c'/%3E%3C/svg%3E" alt="Brass pendant lamp over a kitchen table">
+    <h4>Pendant</h4>
+    <p>€89 <a href="/lamps/pendant">Read more</a></p>
+  </div>
+</div>
+<form>
+  <input type="email" placeholder="you@example.com">
+  <button class="subscribe" type="submit">Subscribe</button>
+</form>
+</body>
+</html>
