@@ -1,0 +1,23 @@
+{
+  "name": "hear-it-scripts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Walk a web page with a virtual screen reader and render what it says as an MP4",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "hear-it": "hear.mjs"
+  },
+  "scripts": {
+    "hear": "node hear.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@guidepup/virtual-screen-reader": "^0.33.0",
+    "dom-accessibility-api": "^0.7.1",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.65.1"
+  }
+}
