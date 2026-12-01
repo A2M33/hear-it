@@ -48,20 +48,26 @@ runs:
       shell: bash
       run: npm ci --prefix "$GITHUB_ACTION_PATH/skills/hear-it/scripts" --no-audit --no-fund
 
-    - name: Install a voice (Linux)
-      if: runner.os == 'Linux'
+    - name: Install a voice and ffmpeg
       shell: bash
-      run: command -v espeak-ng >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng >/dev/null)
-
-    - name: Install ffmpeg
-      if: inputs.video == 'true'
-      shell: bash
+      env:
+        HEAR_VIDEO: ${{ inputs.video }}
       run: |
-        command -v ffmpeg >/dev/null && exit 0
+        need_ffmpeg=0
+        [ "$HEAR_VIDEO" = "true" ] && ! command -v ffmpeg >/dev/null && need_ffmpeg=1
         case "$RUNNER_OS" in
-          Linux)   sudo apt-get install -y -qq ffmpeg >/dev/null ;;
-          macOS)   brew install ffmpeg >/dev/null ;;
-          Windows) choco install ffmpeg -y --no-progress >/dev/null ;;
+          Linux)
+            pkgs=""
+            command -v espeak-ng >/dev/null || pkgs="espeak-ng"
+            [ $need_ffmpeg = 1 ] && pkgs="$pkgs ffmpeg"
+            if [ -n "$pkgs" ]; then
+              # man-db rebuilds its index after every install and can take minutes on runners.
+              sudo rm -f /var/lib/man-db/auto-update
+              sudo apt-get update -qq
+              sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends $pkgs >/dev/null
+            fi ;;
+          macOS)   [ $need_ffmpeg = 1 ] && brew install ffmpeg >/dev/null || true ;;
+          Windows) [ $need_ffmpeg = 1 ] && choco install ffmpeg -y --no-progress >/dev/null || true ;;
         esac
 
     - name: Listen

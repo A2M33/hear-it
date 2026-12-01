@@ -5,8 +5,12 @@ import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RATE } from './wav.mjs';
 
+// `say` can hang forever on machines with no logged-in GUI session (CI runners), so every
+// speech call has a timeout; on timeout hear-it carries on without sound.
+const CLIP_TIMEOUT = 15000;
+
 function has(cmd, args = ['--version']) {
-  const r = spawnSync(cmd, args, { stdio: 'ignore', shell: false });
+  const r = spawnSync(cmd, args, { stdio: 'ignore', shell: false, timeout: 10000 });
   return !r.error;
 }
 
@@ -14,7 +18,7 @@ export function detectVoice(platform = process.platform) {
   if (platform === 'win32') {
     const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
       'Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; ($s.GetInstalledVoices() | ? Enabled | select -First 1).VoiceInfo.Name'],
-    { encoding: 'utf8' });
+    { encoding: 'utf8', timeout: 20000 });
     const name = (r.stdout || '').trim();
     return !r.error && r.status === 0 && name ? { engine: 'sapi', name } : null;
   }
@@ -50,7 +54,9 @@ export function synthesize(items, { voice, wpm = 190, workDir, voiceName } = {})
     writeFileSync(list, JSON.stringify(items), 'utf8');
     const rate = Math.max(-10, Math.min(10, Math.round((wpm - 180) / 18)));
     const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
-      '-File', script, '-List', list, '-Rate', String(rate), '-Voice', voiceName || ''], { encoding: 'utf8' });
+      '-File', script, '-List', list, '-Rate', String(rate), '-Voice', voiceName || ''],
+    { encoding: 'utf8', timeout: 20000 + items.length * 3000 });
+    if (r.error) throw new Error(`Windows speech did not finish: ${r.error.message}`);
     if (r.status !== 0) throw new Error(`Windows speech failed: ${(r.stderr || r.stdout || '').trim()}`);
   } else {
     items.forEach((it, k) => {
@@ -59,7 +65,8 @@ export function synthesize(items, { voice, wpm = 190, workDir, voiceName } = {})
       const args = voice.engine === 'say'
         ? [...(voiceName ? ['-v', voiceName] : []), '-r', String(wpm), '-f', txt, '-o', it.file, '--file-format=WAVE', `--data-format=LEI16@${RATE}`]
         : [...(voiceName ? ['-v', voiceName] : []), '-s', String(wpm), '-f', txt, '-w', it.file];
-      const r = spawnSync(voice.engine === 'say' ? 'say' : voice.name, args, { encoding: 'utf8' });
+      const r = spawnSync(voice.engine === 'say' ? 'say' : voice.name, args, { encoding: 'utf8', timeout: CLIP_TIMEOUT });
+      if (r.error) throw new Error(`${voice.name} did not finish (${r.error.code || r.error.message})`);
       if (r.status !== 0) throw new Error(`${voice.name} failed: ${(r.stderr || '').trim()}`);
     });
   }

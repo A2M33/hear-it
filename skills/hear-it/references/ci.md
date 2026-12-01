@@ -51,6 +51,9 @@ Several pages: one step per page, each with its own `artifact-name`:
 
 Outputs: `high`, `medium`, `low` (counts) and `report` (path to report.md).
 
+Use an `ubuntu-latest` runner. On macOS runners `say` often hangs without a logged-in
+session; hear-it then times out the voice and renders a silent video with captions.
+
 ## Rolling it out on an existing site
 
 Start with `fail-on: none` so the first run only reports. Fix the high problems, then
