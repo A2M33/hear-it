@@ -1,0 +1,16 @@
+{
+  "name": "hear-it",
+  "description": "hear-it, a Claude Code plugin by A2M33",
+  "owner": {
+    "name": "A2M33",
+    "url": "https://github.com/A2M33"
+  },
+  "plugins": [
+    {
+      "name": "hear-it",
+      "source": "./",
+      "description": "Hear a web page the way a screen reader user does: an MP4 of every announcement with the element boxed, plus the problems it exposes and how to fix them.",
+      "version": "1.0.0"
+    }
+  ]
+}

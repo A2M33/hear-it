@@ -1,0 +1,9 @@
+{
+  "name": "hear-it",
+  "version": "1.0.0",
+  "description": "Hear a web page the way a screen reader user does: an MP4 of every announcement with the element boxed, plus the problems it exposes and how to fix them.",
+  "author": { "name": "A2M33", "url": "https://github.com/A2M33" },
+  "repository": "https://github.com/A2M33/hear-it",
+  "license": "MIT",
+  "keywords": ["accessibility", "a11y", "screen-reader", "wcag", "ci", "video"]
+}
