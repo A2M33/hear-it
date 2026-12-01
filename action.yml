@@ -1,0 +1,111 @@
+name: hear-it
+description: Walk a page with a virtual screen reader, render what it says as an MP4, and fail on accessibility problems.
+branding:
+  icon: volume-2
+  color: yellow
+
+inputs:
+  url:
+    description: URL or HTML file to read. Start your server in an earlier step.
+    required: true
+  fail-on:
+    description: Fail the step on problems at this level or worse (high, medium, low, none).
+    default: high
+  start:
+    description: CSS selector to read only part of the page.
+    default: ''
+  max:
+    description: Maximum screen reader steps.
+    default: '300'
+  video:
+    description: Render the MP4 (true/false).
+    default: 'true'
+  out:
+    description: Output folder.
+    default: hear-it-out
+  artifact-name:
+    description: Name of the uploaded artifact. Empty to skip the upload.
+    default: hear-it
+
+outputs:
+  high:
+    description: Number of high problems.
+    value: ${{ steps.run.outputs.high }}
+  medium:
+    description: Number of medium problems.
+    value: ${{ steps.run.outputs.medium }}
+  low:
+    description: Number of low problems.
+    value: ${{ steps.run.outputs.low }}
+  report:
+    description: Path to report.md.
+    value: ${{ steps.run.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install hear-it
+      shell: bash
+      run: npm ci --prefix "$GITHUB_ACTION_PATH/skills/hear-it/scripts" --no-audit --no-fund
+
+    - name: Install a voice (Linux)
+      if: runner.os == 'Linux'
+      shell: bash
+      run: command -v espeak-ng >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng >/dev/null)
+
+    - name: Install ffmpeg
+      if: inputs.video == 'true'
+      shell: bash
+      run: |
+        command -v ffmpeg >/dev/null && exit 0
+        case "$RUNNER_OS" in
+          Linux)   sudo apt-get install -y -qq ffmpeg >/dev/null ;;
+          macOS)   brew install ffmpeg >/dev/null ;;
+          Windows) choco install ffmpeg -y --no-progress >/dev/null ;;
+        esac
+
+    - name: Listen
+      id: run
+      shell: bash
+      env:
+        HEAR_URL: ${{ inputs.url }}
+        HEAR_FAIL_ON: ${{ inputs.fail-on }}
+        HEAR_START: ${{ inputs.start }}
+        HEAR_MAX: ${{ inputs.max }}
+        HEAR_VIDEO: ${{ inputs.video }}
+        HEAR_OUT: ${{ inputs.out }}
+      run: |
+        args=("$HEAR_URL" --out "$HEAR_OUT" --max "$HEAR_MAX" --fail-on "$HEAR_FAIL_ON")
+        [ -n "$HEAR_START" ] && args+=(--start "$HEAR_START")
+        [ "$HEAR_VIDEO" = "true" ] || args+=(--no-video)
+        set +e
+        node "$GITHUB_ACTION_PATH/skills/hear-it/scripts/hear.mjs" "${args[@]}"
+        code=$?
+        set -e
+        echo "code=$code" >> "$GITHUB_OUTPUT"
+        if [ -f "$HEAR_OUT/report.json" ]; then
+          node -e 'const r=require(require("path").resolve(process.argv[1]));for(const k of ["high","medium","low"])console.log(`${k}=${r.counts[k]}`)' "$HEAR_OUT/report.json" >> "$GITHUB_OUTPUT"
+          echo "report=$HEAR_OUT/report.md" >> "$GITHUB_OUTPUT"
+          # Job summary: the problems, without the long transcript.
+          sed '/^## Transcript/,$d' "$HEAR_OUT/report.md" >> "$GITHUB_STEP_SUMMARY"
+          [ "$HEAR_VIDEO" = "true" ] && echo "The video is in the **${{ inputs.artifact-name }}** artifact of this run." >> "$GITHUB_STEP_SUMMARY"
+        fi
+
+    - name: Upload video and report
+      if: always() && inputs.artifact-name != ''
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: |
+          ${{ inputs.out }}/hear-it.mp4
+          ${{ inputs.out }}/report.md
+          ${{ inputs.out }}/report.json
+          ${{ inputs.out }}/transcript.srt
+        if-no-files-found: ignore
+
+    - name: Result
+      shell: bash
+      run: |
+        code="${{ steps.run.outputs.code }}"
+        if [ "$code" = "1" ]; then echo "::error::hear-it found problems at level '${{ inputs.fail-on }}' or worse. See the job summary."; fi
+        exit "$code"
